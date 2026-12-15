@@ -118,7 +118,7 @@ document.querySelectorAll(".project-carousel").forEach((carousel) => {
     currentImage = Math.max(0, Math.min(images.length - 1, index));
     track.scrollTo({
       left: currentImage * track.clientWidth,
-      behavior: reduceMotion ? "instant" : "smooth",
+      behavior: "smooth",
     });
   };
   previous.addEventListener("click", () => showImage(currentImage - 1));
@@ -149,7 +149,6 @@ Object.entries(stack).forEach((entry) => {
   stackGrid.insertAdjacentHTML("beforeend", `<article class="stack-card glass-card reveal"><h3>${category}</h3><ul class="skill-list">${skills.map((name) => `<li>${name}</li>`).join("")}</ul></article>`);
 });
 
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const revealObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
   if (!entry.isIntersecting) {
     entry.target.classList.remove("is-visible");
@@ -176,11 +175,9 @@ window.addEventListener("scroll", () => {
   requestAnimationFrame(() => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     progress.style.width = `${max ? (window.scrollY / max) * 100 : 0}%`;
-    if (!reduceMotion) {
-      const fadeDistance = window.innerHeight * 0.8;
-      const opacity = Math.max(0, 1 - window.scrollY / fadeDistance);
-      hero.style.setProperty("--hero-opacity", String(opacity));
-    }
+    const fadeDistance = window.innerHeight * 0.8;
+    const opacity = Math.max(0, 1 - window.scrollY / fadeDistance);
+    hero.style.setProperty("--hero-opacity", String(opacity));
     ticking = false;
   });
 }, { passive: true });
@@ -233,41 +230,37 @@ function drawNetwork(now) {
     const dy = pointer.my - node.y;
     const distance = Math.hypot(dx, dy);
     node.cursorDistance = distance;
-    if (!reduceMotion) {
-      node.x += node.vx * delta;
-      node.y += node.vy * delta;
-      if (node.x <= node.radius || node.x >= width - node.radius) {
-        node.vx *= -1;
-        node.x = Math.max(node.radius, Math.min(width - node.radius, node.x));
-      }
-      if (node.y <= node.radius || node.y >= height - node.radius) {
-        node.vy *= -1;
-        node.y = Math.max(node.radius, Math.min(height - node.radius, node.y));
-      }
+    node.x += node.vx * delta;
+    node.y += node.vy * delta;
+    if (node.x <= node.radius || node.x >= width - node.radius) {
+      node.vx *= -1;
+      node.x = Math.max(node.radius, Math.min(width - node.radius, node.x));
+    }
+    if (node.y <= node.radius || node.y >= height - node.radius) {
+      node.vy *= -1;
+      node.y = Math.max(node.radius, Math.min(height - node.radius, node.y));
     }
   });
   const activeNodes = nodes.filter((node) => node.cursorDistance < cursorRadius);
-  if (!reduceMotion) {
-    activeNodes.forEach((node, index) => {
-      for (let next = index + 1; next < activeNodes.length; next += 1) {
-        const other = activeNodes[next];
-        const distance = Math.hypot(node.x - other.x, node.y - other.y);
-        const linkRadius = 145 * pixelRatio;
-        if (distance < linkRadius) {
-          context.strokeStyle = `rgba(238,242,247,${(1 - distance / linkRadius) * 0.55})`;
-          context.lineWidth = 0.8 * pixelRatio;
-          context.beginPath();
-          context.moveTo(node.x, node.y);
-          context.lineTo(other.x, other.y);
-          context.stroke();
-        }
+  activeNodes.forEach((node, index) => {
+    for (let next = index + 1; next < activeNodes.length; next += 1) {
+      const other = activeNodes[next];
+      const distance = Math.hypot(node.x - other.x, node.y - other.y);
+      const linkRadius = 145 * pixelRatio;
+      if (distance < linkRadius) {
+        context.strokeStyle = `rgba(238,242,247,${(1 - distance / linkRadius) * 0.55})`;
+        context.lineWidth = 0.8 * pixelRatio;
+        context.beginPath();
+        context.moveTo(node.x, node.y);
+        context.lineTo(other.x, other.y);
+        context.stroke();
       }
-    });
-  }
+    }
+  });
   nodes.forEach((node) => {
     const cursorDistance = node.cursorDistance;
     const active = cursorDistance < cursorRadius;
-    if (active && !reduceMotion) {
+    if (active) {
       context.strokeStyle = `rgba(255,255,255,${(1 - cursorDistance / cursorRadius) * 0.6})`;
       context.lineWidth = 0.7 * pixelRatio;
       context.beginPath();
@@ -276,9 +269,9 @@ function drawNetwork(now) {
       context.stroke();
     }
     context.fillStyle = active ? "rgba(238,242,247,.7)" : "rgba(238,242,247,.5)";
-    context.shadowBlur = active && !reduceMotion ? 4 * pixelRatio : 0;
-    context.shadowColor = active && !reduceMotion
-      ? (cursorDistance < cursorRadius * 0.55 ? "rgba(255,255,255,.35)" : "rgba(238,242,247,.3)")
+    context.shadowBlur = active ? 4 * pixelRatio : 0;
+    context.shadowColor = active
+      ?(cursorDistance < cursorRadius * 0.55 ? "rgba(255,255,255,.35)" : "rgba(238,242,247,.3)")
       : "transparent";
     context.beginPath();
     context.arc(node.x, node.y, active ? node.radius + 1.2 * pixelRatio : node.radius, 0, Math.PI * 2);
@@ -286,13 +279,12 @@ function drawNetwork(now) {
     context.shadowBlur = 0;
     context.shadowColor = "transparent";
   });
-  if (!reduceMotion) requestAnimationFrame(drawNetwork);
+  requestAnimationFrame(drawNetwork);
 }
 
 window.addEventListener("resize", () => {
   resizeCanvas();
   seedNodes();
-  if (reduceMotion) drawNetwork(performance.now());
 });
 function updatePointerPosition(event) {
   const bounds = canvas.getBoundingClientRect();
